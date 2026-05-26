@@ -1,5 +1,5 @@
-import { Bell, LogOut, Plus, Search, Sparkles, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Bell, LogOut, Plus, Search, Sparkles, UserRound, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -8,6 +8,10 @@ export default function Layout() {
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("search") || "");
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setQuery(params.get("search") || "");
+  }, [params]);
 
   function submit(event) {
     event.preventDefault();
@@ -25,11 +29,19 @@ export default function Layout() {
         <form className="searchbar" onSubmit={submit}>
           <Search size={18} />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search ideas, styles, places" />
+          {query && (
+            <button type="button" className="search-clear" title="Clear search" onClick={() => {
+              setQuery("");
+              navigate("/");
+            }}>
+              <X size={16} />
+            </button>
+          )}
         </form>
 
         <nav className="nav-actions">
-          <NavLink to="/" className="nav-link">Explore</NavLink>
-          <NavLink to="/about" className="nav-link">About</NavLink>
+          <NavLink to="/" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>Explore</NavLink>
+          <NavLink to="/about" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>About</NavLink>
           {user ? (
             <>
               <Link className="icon-button" to="/upload" title="Create post"><Plus size={20} /></Link>

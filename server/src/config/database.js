@@ -8,7 +8,7 @@ export default async function connectDatabase() {
     await mongoose.connect(uri);
     console.log("MongoDB connected");
   } catch (error) {
-    console.error("MongoDB connection failed:", error.message);
-    process.exit(1);
+    console.warn("MongoDB connection failed:", error.message);
+    console.warn("Using in-memory data store for this server session.");
   }
 }

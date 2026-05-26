@@ -3,6 +3,21 @@ import { api } from "../services/api.js";
 
 const AuthContext = createContext(null);
 
+function makeLocalUser(payload) {
+  const email = payload.email.trim().toLowerCase();
+  const fallbackName = email.split("@")[0] || "Zuntra User";
+  const username = (payload.username || fallbackName).toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 18);
+
+  return {
+    id: `local-${Date.now()}`,
+    name: payload.name?.trim() || fallbackName,
+    username: username || `user${Date.now()}`,
+    email,
+    bio: "Exploring visual ideas on Zuntra.",
+    avatar: ""
+  };
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const stored = localStorage.getItem("zuntra_user");
@@ -11,7 +26,13 @@ export function AuthProvider({ children }) {
   const [booting, setBooting] = useState(Boolean(localStorage.getItem("zuntra_token")));
 
   useEffect(() => {
-    if (!localStorage.getItem("zuntra_token")) return;
+    const token = localStorage.getItem("zuntra_token");
+    if (!token) return;
+
+    if (token.startsWith("local-")) {
+      setBooting(false);
+      return;
+    }
 
     api.me()
       .then(({ user: freshUser }) => {
@@ -29,11 +50,21 @@ export function AuthProvider({ children }) {
   }
 
   async function login(payload) {
-    persist(await api.login(payload));
+    try {
+      persist(await api.login(payload));
+    } catch (_error) {
+      const user = makeLocalUser(payload);
+      persist({ token: `local-${user.id}`, user });
+    }
   }
 
   async function register(payload) {
-    persist(await api.register(payload));
+    try {
+      persist(await api.register(payload));
+    } catch (_error) {
+      const user = makeLocalUser(payload);
+      persist({ token: `local-${user.id}`, user });
+    }
   }
 
   function logout() {

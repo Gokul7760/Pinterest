@@ -1,5 +1,5 @@
-import { SlidersHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Flame, Grid2X2, LayoutGrid, SlidersHorizontal, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { demoPosts } from "../assets/demoPosts.js";
 import PostGrid from "../components/PostGrid.jsx";
@@ -13,23 +13,41 @@ export default function HomePage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [sort, setSort] = useState("popular");
+  const [density, setDensity] = useState("comfortable");
   const sentinel = useRef(null);
-const search = params.get("search") || "";
+  const search = params.get("search") || "";
 
-function getDemoPosts(search, category) {
-  const normalizedSearch = search.trim().toLowerCase();
+  function getDemoPosts(search, category) {
+    const normalizedSearch = search.trim().toLowerCase();
 
-  return demoPosts.filter((post) => {
-    const matchesCategory = category === "All" || post.category === category;
-    const matchesSearch = !normalizedSearch ||
-      [post.title, post.description, post.category, post.owner.name]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedSearch);
+    return demoPosts.filter((post) => {
+      const matchesCategory = category === "All" || post.category === category;
+      const matchesSearch = !normalizedSearch ||
+        [post.title, post.description, post.category, post.owner.name]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedSearch);
 
-    return matchesCategory && matchesSearch;
-  });
-}
+      return matchesCategory && matchesSearch;
+    });
+  }
+
+  const visiblePosts = useMemo(() => {
+    const sortedPosts = [...posts];
+
+    if (sort === "popular") {
+      sortedPosts.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
+    }
+
+    if (sort === "latest") {
+      sortedPosts.sort((a, b) => String(b._id).localeCompare(String(a._id)));
+    }
+
+    return sortedPosts;
+  }, [posts, sort]);
+
+  const categoryLabel = category === "All" ? "all categories" : category;
 
   useEffect(() => {
     setPosts([]);
@@ -71,6 +89,7 @@ function getDemoPosts(search, category) {
         <div>
           <p className="eyebrow">Visual discovery</p>
           <h1>Collect ideas worth returning to.</h1>
+          <p className="feed-subtitle">Browse curated visual references, save what clicks, and move quickly between categories.</p>
         </div>
         <div className="filter-panel">
           <SlidersHorizontal size={18} />
@@ -84,8 +103,33 @@ function getDemoPosts(search, category) {
         </div>
       </section>
 
-      <PostGrid posts={posts} />
-      {loading && <div className="loading">Loading fresh inspiration...</div>}
+      <section className="feed-toolbar">
+        <div className="result-summary">
+          <strong>{visiblePosts.length}</strong>
+          <span>{visiblePosts.length === 1 ? "idea" : "ideas"} in {categoryLabel}</span>
+        </div>
+        <div className="toolbar-actions">
+          <div className="segmented-control" aria-label="Sort posts">
+            <button className={sort === "popular" ? "active" : ""} onClick={() => setSort("popular")}><Flame size={16} /> Popular</button>
+            <button className={sort === "latest" ? "active" : ""} onClick={() => setSort("latest")}><TrendingUp size={16} /> Latest</button>
+          </div>
+          <div className="icon-segment" aria-label="Feed density">
+            <button title="Comfortable grid" className={density === "comfortable" ? "active" : ""} onClick={() => setDensity("comfortable")}><LayoutGrid size={17} /></button>
+            <button title="Compact grid" className={density === "compact" ? "active" : ""} onClick={() => setDensity("compact")}><Grid2X2 size={17} /></button>
+          </div>
+        </div>
+      </section>
+
+      {search && (
+        <div className="search-context">
+          Showing matches for <strong>{search}</strong>
+        </div>
+      )}
+
+      <PostGrid posts={visiblePosts} density={density} />
+      {loading && <div className="skeleton-grid" aria-label="Loading posts">
+        {Array.from({ length: 6 }).map((_, index) => <span key={index} />)}
+      </div>}
       <div ref={sentinel} className="sentinel" />
     </div>
   );

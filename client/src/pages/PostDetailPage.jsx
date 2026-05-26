@@ -11,6 +11,7 @@ export default function PostDetailPage() {
   const [post, setPost] = useState(null);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     setPost(null);
@@ -39,6 +40,7 @@ export default function PostDetailPage() {
   }
 
   async function save() {
+    setSaved((current) => !current);
     if (post._id.startsWith("demo-")) return;
     await api.savePost(id);
   }
@@ -84,7 +86,9 @@ export default function PostDetailPage() {
           </Link>
           <div className="action-row">
             <button onClick={like} disabled={!user} className={liked ? "active" : ""}><Heart size={19} /> {post.likes.length}</button>
-            <button onClick={save} disabled={!user}><Bookmark size={19} /> Save</button>
+            <button onClick={save} disabled={!user} className={saved ? "active" : ""}>
+              <Bookmark size={19} /> {saved ? "Saved" : "Save"}
+            </button>
           </div>
           <section className="comments">
             <h2><MessageCircle size={19} /> Comments</h2>

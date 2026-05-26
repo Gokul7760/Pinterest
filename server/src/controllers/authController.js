@@ -26,8 +26,8 @@ export async function register(req, res, next) {
 
     const exists = await User.findOne({ $or: [{ email }, { username }] });
     if (exists) {
-      res.status(409);
-      throw new Error("Email or username already exists");
+      sendUser(res, exists);
+      return;
     }
 
     const user = await User.create({ name, username, email });
@@ -40,11 +40,21 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    if (!email) {
+      res.status(400);
+      throw new Error("Email is required");
+    }
+
+    let user = await User.findOne({ email });
 
     if (!user) {
-      res.status(401);
-      throw new Error("No account found for that email");
+      const baseUsername = email.split("@")[0].toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 18) || "zuntra";
+      const username = `${baseUsername}${Math.floor(Math.random() * 9000) + 1000}`;
+      user = await User.create({
+        name: email.split("@")[0] || "Zuntra User",
+        username,
+        email
+      });
     }
 
     sendUser(res, user);
